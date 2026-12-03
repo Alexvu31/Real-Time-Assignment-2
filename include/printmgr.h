@@ -38,7 +38,8 @@ typedef struct JobNode
 
 typedef enum PrinterStatus{
 	Running,
-	Paused
+	Paused,
+	Shutdown
 }PrinterStatus;
 // Individual printer information
 typedef struct
