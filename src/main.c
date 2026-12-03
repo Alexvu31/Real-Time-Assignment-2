@@ -119,9 +119,13 @@ void initializeManager(PrintManager *manager){
 
 
 void cleanupManager(PrintManager *manager){
-	pthread_mutex_destroy(manager->jobIdMutex);
-	pthread_mutex_destroy(manager->printerA->mutex);
-	pthread_mutex_destroy(manager->printerB->mutex);
+	Printer* printerA = &manager->printerA;
+	Printer* printerB = &manager->printerB;
+	pthread_mutex_t* mutexA =&printerA->mutex;
+	pthread_mutex_t* mutexB =&printerB->mutex;
+	pthread_mutex_destroy(&manager->jobIdMutex);
+	pthread_mutex_destroy(mutexA);
+	pthread_mutex_destroy(mutexB);
 }
 
 void displayStatus(PrintManager *manager){
