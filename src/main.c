@@ -60,7 +60,6 @@ void initializeManager(PrintManager *manager){
     pthread_mutex_init(&A->mutex, NULL);
     pthread_cond_init(&A->condition, NULL);
 
-    manager->printerA = A;
 
     //initialize printer B
     B->name = 'B';
@@ -74,7 +73,6 @@ void initializeManager(PrintManager *manager){
     //create the mutex for printer B
     pthread_mutex_init(&B->mutex, NULL);
     pthread_cond_init(&B->condition, NULL);
-    manager->printerB = B;
 
     manager->nextJobId = 1000;
     manager->shutdown = 0;
