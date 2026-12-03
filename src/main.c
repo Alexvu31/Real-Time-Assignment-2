@@ -135,10 +135,10 @@ void displayStatus(PrintManager *manager){
 	printf("Print Manager Status\n");
 	printf("Printer-A\n");
 	printf("Status %s\n",status[printerA->status]);
-	printf("Queue size: %d", printerA->queueSize);
-	printf("Completed Jobs: %d",printerA->completedJobs);
+	printf("Queue size: %d\n", printerA->queueSize);
+	printf("Completed Jobs: %d\n",printerA->completedJobs);
 	printf("Printer-B\n");
 	printf("Status %s\n",status[printerB->status]);
-	printf("Queue size: %d", printerB->queueSize);
-	printf("Completed Jobs: %d",printerB->completedJobs);
+	printf("Queue size: %d\n", printerB->queueSize);
+	printf("Completed Jobs: %d\n",printerB->completedJobs);
 }

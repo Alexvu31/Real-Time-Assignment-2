@@ -182,133 +182,65 @@ static void processCommand(PrintManager *manager, char *command)
 		int priority;
 		int jobId;
 
-		//Submit
+		// SUBMIT
 		if (strncmp(command, "submit", 6) == 0)
 		{
-			if (sscanf(command, "submit %c %d %d %c",
-					&printer, &pages, &priority, &extra) != 3)
-			{
-				printf("Error: Invalid submit command.\n");
-				return;
-			}
+		    if (sscanf(command, "submit %c %d %d %c",
+		               &printer, &pages, &priority, &extra) != 3)
+		    {
+		        printf("Error: Invalid submit command.\n");
+		        return;
+		    }
 
-			submitJob(manager, printer,pages, priority);
-
-			if (printer != 'A' && printer != 'B')
-			{
-				printf("Error: Invalid printer.\n");
-				return;
-			}
-
-			if (pages < 1 || pages > 100)
-			{
-				printf("Error: pages must be within 1-100.\n");
-				return;
-			}
-
-			if (priority < 1 || priority > 5)
-			{
-				printf("Error: priority must be within 1-5.\n");
-				return;
-			}
-
-			//Generate a unique job ID
-			pthread_mutex_lock(&manager->jobIdMutex);
-
-			jobId = manager->nextJobId++;
-
-			pthread_mutex_unlock(&manager->jobIdMutex);
-
-			PrintJob job;
-
-			job.jobId = jobId;
-			job.printer = printer;
-			job.pages = pages;
-			job.priority = priority;
-			job.submissionTime = time(NULL);
-
-			Printer *target = (printer == 'A') ?
-					&manager->printerA :
-					&manager->printerB;
-
-			if (enqueueJob(target, job) == 0)
-			{
-				printf("Job %d queued for Printer -%c\n"
-						,jobId, printer);
-			}
-			else
-			{
-				printf("Error: unable to queue job.\n");
-			}
-
-			return;
-			}
+		    submitJob(manager, printer, pages, priority);
+		    return;
+		}
 
 		// PAUSE
 		if (strncmp(command, "pause", 5) == 0)
 		{
-			if (sscanf(command, "pause %c %c",
-					&printer, &extra) != 1)
-			{
-				printf("Error: Invalid pause command.\n");
-				return;
-			}
+		    if (sscanf(command, "pause %c %c", &printer, &extra) != 1)
+		    {
+		        printf("Error: Invalid pause command.\n");
+		        return;
+		    }
 
-			pausePrinter(printer);
+		    if (printer != 'A' && printer != 'B')
+		    {
+		        printf("Error: Invalid printer.\n");
+		        return;
+		    }
 
-			if (printer != 'A' && printer != 'B')
-			{
-				printf("Error: Invalid printer.\n");
-				return;
-			}
+		    Printer *target = (printer == 'A') ?
+		                      &manager->printerA :
+		                      &manager->printerB;
 
-			Printer *target = (printer == 'A') ?
-					&manager->printerA :
-					&manager->printerB;
-
-			pthread_mutex_lock(&target->mutex);
-
-			target->status = Paused;
-
-			pthread_mutex_unlock(&target->mutex);
-
-			printf("Printer-%c paused.\n,", printer);
-			return;
+		    pausePrinter(target);
+		    return;
 		}
 
 		// RESUME
-		    if (strncmp(command, "resume", 6) == 0)
+		if (strncmp(command, "resume", 6) == 0)
+		{
+		    if (sscanf(command, "resume %c %c", &printer, &extra) != 1)
 		    {
-		        if (sscanf(command, "resume %c %c",
-		                   &printer, &extra) != 1)
-		        {
-		            printf("Error: Invalid resume command.\n");
-		            return;
-		        }
-
-		        resumePrinter(printer);
-
-		        if (printer != 'A' && printer != 'B')
-		        {
-		            printf("Error: Invalid printer.\n");
-		            return;
-		        }
-
-		        Printer *target = (printer == 'A') ?
-		                          &manager->printerA :
-		                          &manager->printerB;
-
-		        pthread_mutex_lock(&target->mutex);
-
-		        target->status = Running;
-
-		        pthread_cond_broadcast(&target->condition);
-
-		        pthread_mutex_unlock(&target->mutex);
-
-		        printf("Printer-%c resumed.\n", printer);
+		        printf("Error: Invalid resume command.\n");
 		        return;
 		    }
+
+		    if (printer != 'A' && printer != 'B')
+		    {
+		        printf("Error: Invalid printer.\n");
+		        return;
+		    }
+
+		    Printer *target = (printer == 'A') ?
+		                      &manager->printerA :
+		                      &manager->printerB;
+
+		    resumePrinter(target);
+		    return;
+		}
 
 		    // CANCEL
 		    if (strncmp(command, "cancel", 6) == 0)
@@ -320,7 +252,6 @@ static void processCommand(PrintManager *manager, char *command)
 		            return;
 		        }
 
-		        cancelJob(manager, jobId);
 
 		        int result = cancelQueuedJob(manager, jobId);
 

@@ -3,77 +3,111 @@
 #include "../include/printmgr.h"
 
 void *printerWorker(void *arg){
-	Printer* printer = (Printer *)arg;
-	PrintJob job;
-	int page = 1;
+	Printer *printer = (Printer *)arg;
+	    PrintJob job;
 
-	while(1){
-		//lock the printer mutex
-		pthread_mutex_lock(&printer->mutex);
+	    printf("[Printer-%c] Worker started.\n", printer->name);
 
-		while(printer->status == Paused || printer->queue == NULL){
-			pthread_cond_wait(&printer->condition, &printer->mutex);
-		}
+	    while (1)
+	    {
+	        pthread_mutex_lock(&printer->mutex);
 
-		if(printer->status==Shutdown){
-			pthread_mutex_unlock(&printer->mutex);
-			break;
-		}
+	        // Wait until a job is available or printer is resumed
+	        while (printer->status == Paused ||
+	               (printer->queue == NULL &&
+	                printer->status != Shutdown))
+	        {
+	            pthread_cond_wait(&printer->condition,
+	                              &printer->mutex);
+	        }
 
-		JobNode *temp = printer->queue;
+	        // Check shutdown
+	        if (printer->status == Shutdown)
+	        {
+	            pthread_mutex_unlock(&printer->mutex);
+	            break;
+	        }
 
-		printer->queue = temp->next;
+	        // Remove job from queue
+	        JobNode *temp = printer->queue;
+	        printer->queue = temp->next;
 
-		free(temp);
+	        // IMPORTANT: Copy job before freeing node
+	        job = temp->job;
 
-		printer->queueSize--;
+	        free(temp);
 
-		printer->currentJobId= job.jobId;
+	        printer->queueSize--;
+	        printer->currentJobId = job.jobId;
+	        printer->pagesPrinted = 0;
 
-		pthread_mutex_unlock(&printer->mutex);
+	        pthread_mutex_unlock(&printer->mutex);
 
-		for(page =1; page <= job.pages; page++){
-			pthread_mutex_lock(&printer->mutex);
-			if(printer->status == Paused){
-				pthread_cond_wait(&printer->condition, &printer->mutex);
-			}
-			if(printer->status==Shutdown){
-				pthread_mutex_unlock(&printer->mutex);
-				break;
-			}
-			pthread_mutex_unlock(&printer->mutex);
+	        // Process each page
+	        for (int page = 1; page <= job.pages; page++)
+	        {
+	            pthread_mutex_lock(&printer->mutex);
 
-			struct timespec delay;
+	            while (printer->status == Paused)
+	            {
+	                pthread_cond_wait(&printer->condition,
+	                                  &printer->mutex);
+	            }
 
-			delay.tv_sec = 0;
-			delay.tv_nsec = PROCESSING_TIME;
+	            if (printer->status == Shutdown)
+	            {
+	                pthread_mutex_unlock(&printer->mutex);
+	                break;
+	            }
 
-			while(nanosleep(&delay, &delay) == -1 && errno == EINTR){
+	            pthread_mutex_unlock(&printer->mutex);
 
-			}
+	            // Simulate printing one page
+	            struct timespec delay;
+	            delay.tv_sec = 0;
+	            delay.tv_nsec = PROCESSING_TIME;
 
-			pthread_mutex_lock(&printer->mutex);
+	            while (nanosleep(&delay, &delay) == -1 &&
+	                   errno == EINTR)
+	            {
+	            }
 
-			printer->pagesPrinted++;
-			pthread_mutex_unlock(&printer->mutex);
-		}
+	            pthread_mutex_lock(&printer->mutex);
 
-		pthread_mutex_lock(&printer->mutex);
+	            printer->pagesPrinted++;
 
-		if(printer->status == Running && printer->pagesPrinted == job.pages){
-			printer->completedJobs++;
-			printf("[Printer - %c] completed job %d (%d pages)\n",printer->name,job.jobId,job.pages);
+	            pthread_mutex_unlock(&printer->mutex);
+	        }
 
-		}
-		printer->currentJobId=0;
-		pthread_mutex_unlock(&printer->mutex);
-	}
-	printf("[Printer - %c] has stopped\n",printer->name);
-	return NULL;
+	        pthread_mutex_lock(&printer->mutex);
+
+	        // Only count successfully completed jobs
+	        if (printer->status == Running &&
+	            printer->pagesPrinted == job.pages)
+	        {
+	            printer->completedJobs++;
+
+	            printf("[Printer-%c] Completed Job %d (%d pages)\n",
+	                   printer->name,
+	                   job.jobId,
+	                   job.pages);
+	        }
+
+	        printer->currentJobId = 0;
+	        printer->pagesPrinted = 0;
+
+	        pthread_mutex_unlock(&printer->mutex);
+	    }
+
+	    printf("[Printer-%c] Worker has stopped.\n",
+	           printer->name);
+
+	    return NULL;
 }
 
 //pauses the printer given
 void pausePrinter(Printer *printer){
+	pthread_mutex_lock(&printer->mutex);
 	//check if the printer is shutting down
 	if(printer->status==Shutdown){
 		printf("[Printer - %c] Can't be paused due to shutting down\n",printer->name);
@@ -86,11 +120,13 @@ void pausePrinter(Printer *printer){
 	}
 	//pause the printer
 	printer->status=Paused;
+	 pthread_mutex_unlock(&printer->mutex);
 	return;
 }
 
 //resumes the printer given
 void resumePrinter(Printer *printer){
+	  pthread_mutex_lock(&printer->mutex);
 	//check if the printer is shutting down
 	if(printer->status==Shutdown){
 		printf("[Printer - %c] Can't be resumed due to shutting down\n",printer->name);
@@ -102,7 +138,11 @@ void resumePrinter(Printer *printer){
 		return;
 	}
 	//Resume the printer
+
 	printer->status=Running;
+	pthread_cond_broadcast(&printer->condition);
+
+	 pthread_mutex_unlock(&printer->mutex);
 	return;
 }
 
@@ -141,23 +181,65 @@ int cancelJob(PrintManager *manager, int jobId){
 
 //Create a job
 int submitJob(PrintManager *manager, char printer,int pages, int priority){
-	PrintJob job;
-	Printer* printerA = &manager->printerA;
-	Printer* printerB = &manager->printerB;
+	 // Validate printer
+	    if (printer != 'A' && printer != 'B')
+	    {
+	        printf("Invalid printer. Choose A or B.\n");
+	        return -1;
+	    }
 
-	job.jobId = manager->nextJobId +1;
-	job.pages = pages;
-	job.printer = printer;
-	job.priority = priority;
+	    // Validate pages
+	    if (pages < 1 || pages > 100)
+	    {
+	        printf("Pages must be between 1 and 100.\n");
+	        return -1;
+	    }
 
-	if(printer == 'A'){
-		enqueueJob(printerA,job);
-		printf("Job %d queued for printed-%c\n",job.jobId,printer);
-	}else if (printer == 'B'){
-		enqueueJob(printerB,job);
-		printf("Job %d queued for printed-%c\n",job.jobId,printer);
-	}
-	return 0;
+	    // Validate priority
+	    if (priority < 1 || priority > 5)
+	    {
+	        printf("Priority must be between 1 and 5.\n");
+	        return -1;
+	    }
+
+	    PrintJob job;
+
+	    // Generate unique job ID
+	    pthread_mutex_lock(&manager->jobIdMutex);
+
+	    job.jobId = manager->nextJobId++;
+
+	    pthread_mutex_unlock(&manager->jobIdMutex);
+
+	    // Populate job information
+	    job.pages = pages;
+	    job.printer = printer;
+	    job.priority = priority;
+	    job.submissionTime = time(NULL);
+
+	    // Select printer
+	    Printer *target;
+
+	    if (printer == 'A')
+	    {
+	        target = &manager->printerA;
+	    }
+	    else
+	    {
+	        target = &manager->printerB;
+	    }
+
+	    // Add job to queue
+	    if (enqueueJob(target, job) != 0)
+	    {
+	        printf("Failed to submit job.\n");
+	        return -1;
+	    }
+
+	    printf("Job %d queued for Printer-%c\n",
+	           job.jobId, printer);
+
+	    return job.jobId;
 }
 
 
