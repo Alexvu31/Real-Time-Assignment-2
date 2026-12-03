@@ -38,7 +38,7 @@ int main(int argc, char *argv[])
 		perror("Failed to create Printer B thread");
 
 		pthread_mutex_lock(&manager.printerA.mutex);
-		manager.printerA.running = 0;
+		manager.printerA.status = Running;
 		pthread_cond_broadcast(&manager.printerA.condition);
 		pthread_mutex_unlock(&manager.printerA.mutex);
 
@@ -58,16 +58,16 @@ int main(int argc, char *argv[])
 
 	//stop both printer threads
 	pthread_mutex_lock(&manager.printerA.mutex);
-	manager.printerA.running = paused;
+	manager.printerA.status = Paused;
 	pthread_cond_broadcast(&manager.printerA.condition);
 	pthread_mutex_unlock(&manager.printerA.mutex);
 
 	pthread_mutex_lock(&manager.printerB.mutex);
-	manager.printerB.running = paused;
+	manager.printerB.status = Paused;
 	pthread_cond_broadcast(&manager.printerB.condition);
 	pthread_mutex_unlock(&manager.printerB.mutex);
 
-	//wait or both worker threads to finish
+	//wait or both worker threads to finish#include "../include/printmgr.h"
 	pthread_join(manager.printerA.thread, NULL);
 	pthread_join(manager.printerB.thread, NULL);
 
@@ -117,3 +117,24 @@ void initializeManager(PrintManager *manager){
     return;
 }
 
+
+void cleanupManager(PrintManager *manager){
+	pthread_mutex_destroy(manager->jobIdMutex);
+	pthread_mutex_destroy(manager->printerA->mutex);
+	pthread_mutex_destroy(manager->printerB->mutex);
+}
+
+void displayStatus(PrintManager *manager){
+	Printer* printerA = &manager->printerA;
+	Printer* printerB = &manager->printerB;
+	const char* status[] = { "Running", "Paused", "Shutdown" };
+	printf("Print Manager Status\n");
+	printf("Printer-A\n");
+	printf("Status %s\n",status[printerA->status]);
+	printf("Queue size: %d", printerA->queueSize);
+	printf("Completed Jobs: %d",printerA->completedJobs);
+	printf("Printer-B\n");
+	printf("Status %s\n",status[printerB->status]);
+	printf("Queue size: %d", printerB->queueSize);
+	printf("Completed Jobs: %d",printerB->completedJobs);
+}
