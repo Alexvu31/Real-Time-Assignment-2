@@ -36,6 +36,10 @@ typedef struct JobNode
     struct JobNode *next;
 } JobNode;
 
+typedef enum PrinterStatus{
+	Running,
+	Paused
+}PrinterStatus;
 // Individual printer information
 typedef struct
 {
@@ -45,8 +49,7 @@ typedef struct
     int queueSize;
     int completedJobs;
 
-    int paused;
-    int running;
+    PrinterStatus status;
 
     int currentJobId;
     int pagesPrinted;

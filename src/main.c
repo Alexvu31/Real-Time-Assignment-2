@@ -42,3 +42,28 @@ int main(int argc, char *argv[])
 
 	}
 }
+
+void initializeManager(PrintManager *manager){
+	Printer* A;
+	Printer* B;
+
+	//Initialize Printer A
+    A->name = 'A';
+    A->queueSize = 0;
+    A->completedJobs = 0;
+    A->status = Running;
+    A->currentJobId = 0;
+    A->pagesPrinted = 0;
+    manager->printerA = A;
+
+    //initialize printer B
+    B->name = 'B';
+    B->queueSize = 0;
+    B->completedJobs = 0;
+    B->status = Running;
+    B->currentJobId = 0;
+    B->pagesPrinted = 0;
+    manager->printerB = B;
+    return;
+}
+
