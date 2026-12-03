@@ -1,0 +1,39 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include "printmgr.h"
+
+int main(int argc, char *argv[]) {
+	dispatch_t* dpp;
+	resmgr_io_funcs_t io_funcs;
+	resmgr_connect_funcs_t connect_funcs;
+	dispatch_context_t   *ctp;
+	int i;
+
+
+	return EXIT_SUCCESS;
+}
+
+
+void initializeManager(PrintManager *manager){
+	Printer* A;
+	Printer* B;
+
+	//initializing printer A
+	A-> name = 'A';
+	A->queueSize = 0;
+    A->completedJobs = 0;
+    A->PrinterStatus = 0;
+    A->currentJobId = 0;
+    A->pagesPrinted = 0;
+	manager->printerA = A;
+
+	//initializing printer B
+	B-> name = 'B';
+	B->queueSize = 0;
+    B->completedJobs = 0;
+    B->PrinterStatus = 0;
+    B->currentJobId = 0;
+    B->pagesPrinted = 0;
+	manager->printerA = B;
+	return;
+}

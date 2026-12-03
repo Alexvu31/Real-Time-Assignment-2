@@ -1,0 +1,5 @@
+
+#include "printmgr.h"
+//submit job command
+int submitJob(PrintManager *manager, char printer,
+              int pages, int priority);

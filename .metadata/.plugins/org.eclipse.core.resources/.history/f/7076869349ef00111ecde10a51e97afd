@@ -1,0 +1,19 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include "printmgr.h"
+
+int main(int argc, char *argv[]) {
+	dispatch_t* dpp;
+	resmgr_io_funcs_t io_funcs;
+	resmgr_connect_funcs_t connect_funcs;
+	dispatch_context_t   *ctp;
+	int i;
+
+
+	return EXIT_SUCCESS;
+}
+
+
+void initializeManager(PrintManager *manager){
+	pthread_mutex_init(manager->jobIdMutex, NULL);
+}
