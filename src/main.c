@@ -44,8 +44,8 @@ int main(int argc, char *argv[])
 }
 
 void initializeManager(PrintManager *manager){
-	Printer A;
-	Printer B;
+	Printer *A = &manager->printerA;
+	Printer *B = &manager->printerB ;
 
 	//Initialize Printer A
     A->name = 'A';
@@ -57,8 +57,8 @@ void initializeManager(PrintManager *manager){
     A->pagesPrinted = 0;
 
     //create the mutex for printer A
-    pthread_mutex_init(A->mutex, NULL);
-    pthread_cond_init(A->condition, NULL);
+    pthread_mutex_init(&A->mutex, NULL);
+    pthread_cond_init(&A->condition, NULL);
 
     manager->printerA = A;
 
@@ -72,8 +72,8 @@ void initializeManager(PrintManager *manager){
     B->pagesPrinted = 0;
 
     //create the mutex for printer B
-    pthread_mutex_init(B->mutex, NULL);
-    pthread_cond_init(B->condition, NULL);
+    pthread_mutex_init(&B->mutex, NULL);
+    pthread_cond_init(&B->condition, NULL);
     manager->printerB = B;
 
     manager->nextJobId = 1000;
