@@ -39,8 +39,44 @@ int main(int argc, char *argv[])
 
 		pthread_mutex_lock(&manager.printerA.mutex);
 		manager.printerA.running = 0;
+		pthread_cond_broadcast(&manager.printerA.condition);
+		pthread_mutex_unlock(&manager.printerA.mutex);
+
+		pthread_join(manager.printerA.thread, NULL);
+
+		cleanupManager(&manager);
+		return EXIT_FAILURE;
 
 	}
+
+	printf("Printer B worker started. \n");
+
+	if(runResourceManager(&manager) == -1)
+	{
+		fprintf(stderr, "Failed to start resource manager.\n");
+	}
+
+	//stop both printer threads
+	pthread_mutex_lock(&manager.printerA.mutex);
+	manager.printerA.running = paused;
+	pthread_cond_broadcast(&manager.printerA.condition);
+	pthread_mutex_unlock(&manager.printerA.mutex);
+
+	pthread_mutex_lock(&manager.printerB.mutex);
+	manager.printerB.running = paused;
+	pthread_cond_broadcast(&manager.printerB.condition);
+	pthread_mutex_unlock(&manager.printerB.mutex);
+
+	//wait or both worker threads to finish
+	pthread_join(manager.printerA.thread, NULL);
+	pthread_join(manager.printerB.thread, NULL);
+
+	//Release resources
+	cleanupManager(&manager);
+
+	printf("Print Manager shut down successfully.\n");
+
+	return EXIT_SUCCESS;
 }
 
 void initializeManager(PrintManager *manager){
