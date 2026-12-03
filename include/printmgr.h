@@ -76,6 +76,8 @@ typedef struct
 
 // Function declarations
 
+static void processCommand(PrintManager *manager, char *command);
+
 void initializeManager(PrintManager *manager);
 
 void *printerWorker(void *arg);
